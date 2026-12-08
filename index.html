@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎅 Тайный Санта</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    color: #333;
+  }
+  .container {
+    background: #fff;
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 560px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    margin-top: 20px;
+  }
+  h1 { text-align: center; color: #c0392b; margin-top: 0; }
+  .subtitle { text-align: center; color: #666; margin-bottom: 20px; font-size: 14px; }
+
+  .field { margin-bottom: 18px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; color: #34495e; }
+  select {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 2px solid #bdc3c7;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+  }
+  select:focus { outline: none; border-color: #c0392b; }
+
+  button {
+    background: #c0392b;
+    color: white;
+    border: none;
+    padding: 14px 24px;
+    font-size: 17px;
+    border-radius: 10px;
+    cursor: pointer;
+    width: 100%;
+    font-weight: bold;
+    transition: all 0.2s;
+  }
+  button:hover:not(:disabled) { background: #a93226; }
+  button:disabled { background: #bbb; cursor: not-allowed; }
+
+  button.reset {
+    background: #7f8c8d;
+    font-size: 14px;
+    padding: 10px;
+    margin-top: 10px;
+  }
+  button.reset:hover { background: #616a6b; }
+
+  .result-card {
+    background: #fef9e7;
+    border: 3px solid #f1c40f;
+    border-radius: 14px;
+    padding: 25px;
+    text-align: center;
+    margin-top: 20px;
+    animation: fadeIn 0.5s ease;
+  }
+  .result-card .label { font-size: 14px; color: #7f8c8d; margin-bottom: 8px; }
+  .result-card .name { font-size: 24px; font-weight: bold; color: #c0392b; }
+  .result-card .note {
+    font-size: 13px; color: #27ae60; margin-top: 12px;
+    background: #eafaf1; padding: 8px; border-radius: 8px;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .warning {
+    background: #fadbd8;
+    color: #c0392b;
+    padding: 14px;
+    border-radius: 10px;
+    text-align: center;
+    font-weight: 600;
+    margin-top: 15px;
+    font-size: 14px;
+  }
+  .hint { font-size: 12px; color: #7f8c8d; text-align: center; margin-top: 18px; line-height: 1.6; }
+  .status-line {
+    text-align: center;
+    font-size: 13px;
+    color: #7f8c8d;
+    margin-bottom: 15px;
+    padding: 8px;
+    background: #ecf0f1;
+    border-radius: 8px;
+  }
+  .hidden { display: none !important; }
+  .loading { text-align: center; padding: 20px; color: #7f8c8d; font-style: italic; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎅 Тайный Санта 🎁</h1>
+  <p class="subtitle">Выбери своё имя — и узнай, кому даришь подарок</p>
+
+  <div id="loadingBox" class="loading">Загрузка данных... ⏳</div>
+
+  <div id="mainContent" class="hidden">
+    <div class="status-line" id="statusLine"></div>
+
+    <!-- Форма выбора -->
+    <div id="formBox">
+      <div class="field">
+        <label for="nameSelect">Выбери себя из списка:</label>
+        <select id="nameSelect">
+          <option value="">— выбери своё имя —</option>
+        </select>
+      </div>
+      <button id="revealBtn" disabled>🎁 Узнать, кому я дарю</button>
+    </div>
+
+    <!-- Результат -->
+    <div id="resultBox" class="hidden">
+      <div class="result-card">
+        <div class="label">Твой получатель:</div>
+        <div class="name" id="receiverName"></div>
+        <div class="note">✅ Запомни! Этот выбор больше изменить нельзя.</div>
+      </div>
+      <button class="reset" id="resetBtn">🔄 Сбросить всё (для организатора)</button>
+    </div>
+
+    <!-- Если имя уже выбрано -->
+    <div id="takenBox" class="hidden">
+      <div class="warning" id="takenWarning"></div>
+      <button class="reset" id="resetBtn2">🔄 Сбросить всё (для организатора)</button>
+    </div>
+
+    <div class="warning hidden" id="errorBox"></div>
+
+    <p class="hint">
+      Если ты уже сделал выбор раньше — при возврате на эту страницу<br>
+      увидишь своего получателя снова (нельзя выбрать другого).<br>
+      <b>Сброс</b> должен нажимать только организатор!
+    </p>
+  </div>
+</div>
+
+<script>
+  // ---------- Настройки API ----------
+  const API_URL = 'https://6b1830d4130972d84bdd1ca7.mockapi.io/state';
+
+  // ---------- Данные ----------
+  const participants = [
+    "Юля Русакова",
+    "Ремизов Максим",
+    "Павел Серебряков",
+    "Юлия Андрианова",
+    "Артем Ремизов",
+    "Данила Чудмаев",
+    "Вероника Волкова",
+    "Николай Бурмистров"
+  ];
+
+  const forbidden = [
+    [0, 1], [3, 2], [5, 6]
+  ];
+
+  // ---------- Состояние ----------
+  let state = { assignment: null, takenBy: {}, revealed: {} };
+
+  // ---------- Логика распределения ----------
+  function isForbidden(giver, receiver) {
+    return forbidden.some(([a, b]) =>
+      (giver === a && receiver === b) || (giver === b && receiver === a)
+    );
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function generateAssignment() {
+    const indices = participants.map((_, i) => i);
+    for (let attempt = 0; attempt < 20000; attempt++) {
+      const perm = shuffle(indices);
+      let valid = true;
+      for (let giver = 0; giver < perm.length; giver++) {
+        const receiver = perm[giver];
+        if (giver === receiver) { valid = false; break; }
+        if (isForbidden(giver, receiver)) { valid = false; break; }
+      }
+      if (valid) return perm;
+    }
+    return null;
+  }
+
+  // ---------- Работа с API ----------
+  async function fetchState() {
+    try {
+      const res = await fetch(API_URL);
+      if (!res.ok) throw new Error('Ошибка сети');
+      const data = await res.json();
+      // MockAPI возвращает массив. Если он пустой - создаём первый элемент
+      if (!Array.isArray(data) || data.length === 0) {
+        return null;
+      }
+      return data[0]; // Берём первую запись
+    } catch (e) {
+      console.error('Ошибка загрузки:', e);
+      return null;
+    }
+  }
+
+  async function saveState(newState) {
+    try {
+      // Сначала проверяем, есть ли запись
+      const existing = await fetchState();
+      const method = existing ? 'PUT' : 'POST';
+      const url = existing ? `${API_URL}/${existing.id}` : API_URL;
+      
+      const res = await fetch(url, {
+        method: method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assignment: newState.assignment,
+          takenBy: newState.takenBy,
+          revealed: newState.revealed
+        })
+      });
+      if (!res.ok) throw new Error('Ошибка сохранения');
+      return await res.json();
+    } catch (e) {
+      console.error('Ошибка сохранения:', e);
+      alert('Не удалось сохранить данные. Проверьте интернет.');
+    }
+  }
+
+  // ---------- UI ----------
+  const loadingBox = document.getElementById('loadingBox');
+  const mainContent = document.getElementById('mainContent');
+  const formBox = document.getElementById('formBox');
+  const nameSelect = document.getElementById('nameSelect');
+  const revealBtn = document.getElementById('revealBtn');
+  const resultBox = document.getElementById('resultBox');
+  const receiverNameEl = document.getElementById('receiverName');
+  const takenBox = document.getElementById('takenBox');
+  const takenWarning = document.getElementById('takenWarning');
+  const errorBox = document.getElementById('errorBox');
+  const statusLine = document.getElementById('statusLine');
+
+  participants.forEach((name, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = name;
+    nameSelect.appendChild(opt);
+  });
+
+  nameSelect.addEventListener('change', () => {
+    revealBtn.disabled = nameSelect.value === '';
+  });
+
+  function updateStatus() {
+    const takenCount = Object.keys(state.takenBy || {}).length;
+    const total = participants.length;
+    if (takenCount === 0) {
+      statusLine.textContent = `Выбрано 0 из ${total}. Ты будешь первым!`;
+    } else if (takenCount >= total) {
+      statusLine.textContent = `✅ Все ${total} участников уже сделали свой выбор.`;
+    } else {
+      statusLine.textContent = `Уже выбрали: ${takenCount} из ${total}.`;
+    }
+  }
+
+  function showResultFor(giverIdx, receiverIdx) {
+    formBox.classList.add('hidden');
+    takenBox.classList.add('hidden');
+    errorBox.classList.add('hidden');
+    resultBox.classList.remove('hidden');
+    receiverNameEl.textContent = participants[receiverIdx];
+  }
+
+  function showTakenState(giverIdx) {
+    formBox.classList.add('hidden');
+    resultBox.classList.add('hidden');
+    takenBox.classList.remove('hidden');
+    takenWarning.textContent = `${participants[giverIdx]}, ты уже сделал свой выбор. Его нельзя изменить — вернись, чтобы посмотреть получателя.`;
+    let viewBtn = document.getElementById('viewOwnBtn');
+    if (!viewBtn) {
+      viewBtn = document.createElement('button');
+      viewBtn.id = 'viewOwnBtn';
+      viewBtn.textContent = '👀 Показать моего получателя';
+      viewBtn.style.marginTop = '10px';
+      takenBox.insertBefore(viewBtn, takenBox.firstChild);
+    }
+    viewBtn.onclick = () => showResultFor(giverIdx, state.revealed[giverIdx]);
+  }
+
+  function hideAllBoxes() {
+    formBox.classList.remove('hidden');
+    resultBox.classList.add('hidden');
+    takenBox.classList.add('hidden');
+    errorBox.classList.add('hidden');
+    const viewBtn = document.getElementById('viewOwnBtn');
+    if (viewBtn) viewBtn.remove();
+  }
+
+  // ---------- Главная логика ----------
+  async function init() {
+    const data = await fetchState();
+    
+    if (data) {
+      // Восстанавливаем состояние из базы
+      state = {
+        assignment: data.assignment || null,
+        takenBy: data.takenBy || {},
+        revealed: data.revealed || {}
+      };
+    }
+    
+    loadingBox.classList.add('hidden');
+    mainContent.classList.remove('hidden');
+    updateStatus();
+  }
+
+  revealBtn.addEventListener('click', async () => {
+    const giverIdx = parseInt(nameSelect.value, 10);
+    if (isNaN(giverIdx)) return;
+
+    // Блокируем кнопку на время запроса
+    revealBtn.disabled = true;
+    revealBtn.textContent = '⏳ Загрузка...';
+
+    try {
+      // Свежие данные с сервера перед выбором
+      const data = await fetchState();
+      if (data) {
+        state = {
+          assignment: data.assignment || null,
+          takenBy: data.takenBy || {},
+          revealed: data.revealed || {}
+        };
+      }
+
+      // Если уже выбирал?
+      if (state.takenBy[giverIdx]) {
+        if (state.revealed[giverIdx] !== undefined) {
+          showResultFor(giverIdx, state.revealed[giverIdx]);
+        } else {
+          showTakenState(giverIdx);
+        }
+        return;
+      }
+
+      // Если распределения ещё нет — создаём
+      if (!state.assignment) {
+        const perm = generateAssignment();
+        if (!perm) {
+          errorBox.textContent = 'Не удалось распределить подарки. Попробуй ещё раз или нажми сброс.';
+          errorBox.classList.remove('hidden');
+          return;
+        }
+        state.assignment = perm;
+      }
+
+      const receiverIdx = state.assignment[giverIdx];
+
+      // Проверка на дубликат (теоретически невозможно, но на всякий случай)
+      const receiverAlreadyTaken = Object.values(state.revealed).includes(receiverIdx);
+      if (receiverAlreadyTaken) {
+        errorBox.textContent = 'Ошибка распределения. Нажми «Сбросить всё» и попробуй снова.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      // Фиксируем выбор
+      state.takenBy[giverIdx] = true;
+      state.revealed[giverIdx] = receiverIdx;
+
+      // Сохраняем на сервер
+      await saveState(state);
+
+      updateStatus();
+      showResultFor(giverIdx, receiverIdx);
+
+    } catch (e) {
+      console.error(e);
+      errorBox.textContent = 'Произошла ошибка. Попробуйте ещё раз.';
+      errorBox.classList.remove('hidden');
+    } finally {
+      revealBtn.disabled = false;
+      revealBtn.textContent = '🎁 Узнать, кому я дарю';
+    }
+  });
+
+  // Сброс
+  async function fullReset() {
+    if (!confirm('Точно сбросить ВСЁ? Все выборы будут удалены, участники начнут заново.')) return;
+    
+    try {
+      const existing = await fetchState();
+      if (existing) {
+        await fetch(`${API_URL}/${existing.id}`, { method: 'DELETE' });
+      }
+      state = { assignment: null, takenBy: {}, revealed: {} };
+      hideAllBoxes();
+      nameSelect.value = '';
+      revealBtn.disabled = true;
+      updateStatus();
+      alert('Всё сброшено! Можно начинать заново.');
+    } catch (e) {
+      alert('Ошибка при сбросе. Проверьте интернет.');
+    }
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', fullReset);
+  document.getElementById('resetBtn2').addEventListener('click', fullReset);
+
+  // Запуск
+  init();
+</script>
+</body>
+</html>
