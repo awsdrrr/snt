@@ -30,17 +30,17 @@
   .subtitle { text-align: center; color: #666; margin-bottom: 20px; font-size: 14px; }
 
   .field { margin-bottom: 18px; }
-  label { display: block; font-weight: 600; margin-bottom: 6px; color: #34495e; font-size: 14px; }
-  select, input[type="url"], input[type="text"] {
+  label { display: block; font-weight: 600; margin-bottom: 6px; color: #34495e; }
+  select {
     width: 100%;
     padding: 12px;
     font-size: 16px;
     border: 2px solid #bdc3c7;
     border-radius: 10px;
     background: #fff;
-    outline: none;
+    cursor: pointer;
   }
-  select:focus, input[type="url"]:focus, input[type="text"]:focus { border-color: #c0392b; }
+  select:focus { outline: none; border-color: #c0392b; }
 
   button {
     background: #c0392b;
@@ -56,16 +56,6 @@
   }
   button:hover:not(:disabled) { background: #a93226; }
   button:disabled { background: #bbb; cursor: not-allowed; }
-
-  button.secondary { background: #2980b9; }
-  button.secondary:hover:not(:disabled) { background: #21618c; }
-  
-  button.small-btn {
-    padding: 10px;
-    font-size: 14px;
-    width: auto;
-    display: inline-block;
-  }
 
   button.reset {
     background: #7f8c8d;
@@ -86,52 +76,11 @@
   }
   .result-card .label { font-size: 14px; color: #7f8c8d; margin-bottom: 8px; }
   .result-card .name { font-size: 24px; font-weight: bold; color: #c0392b; }
-  
-  .wish-box {
-    margin-top: 15px;
-    padding: 15px;
-    background: #e8f8f5;
-    border: 2px dashed #1abc9c;
-    border-radius: 10px;
-    text-align: left;
+  .result-card .note {
+    font-size: 13px; color: #27ae60; margin-top: 12px;
+    background: #eafaf1; padding: 8px; border-radius: 8px;
   }
-  .wish-box .wish-title { font-weight: bold; color: #16a085; margin-bottom: 5px; font-size: 14px; }
-  
-  /* Стили для списка ссылок (вишлист получателя) */
-  .wish-list { list-style: none; padding: 0; margin: 0; }
-  .wish-list li {
-    padding: 8px 0;
-    border-bottom: 1px dashed #bdc3c7;
-    font-size: 14px;
-  }
-  .wish-list li:last-child { border-bottom: none; }
-  .wish-list a { color: #2980b9; word-break: break-all; font-weight: 500; text-decoration: none; }
-  .wish-list a:hover { text-decoration: underline; }
-
-  /* Стили для формы редактирования (мои ссылки) */
-  .edit-wish-item {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 8px;
-    align-items: center;
-  }
-  .edit-wish-item input { flex: 1; padding: 8px; font-size: 14px; }
-  .delete-btn {
-    background: #e74c3c;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    width: 38px;
-    height: 38px;
-    font-size: 18px;
-    cursor: pointer;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 0;
-    flex-shrink: 0;
-  }
-  .delete-btn:hover { background: #c0392b; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
 
   .warning {
     background: #fadbd8;
@@ -143,6 +92,7 @@
     margin-top: 15px;
     font-size: 14px;
   }
+  .hint { font-size: 12px; color: #7f8c8d; text-align: center; margin-top: 18px; line-height: 1.6; }
   .status-line {
     text-align: center;
     font-size: 13px;
@@ -154,26 +104,19 @@
   }
   .hidden { display: none !important; }
   .loading { text-align: center; padding: 20px; color: #7f8c8d; font-style: italic; }
-  
-  .divider { height: 1px; background: #eee; margin: 25px 0; }
-  .section-title {
-    font-size: 16px; font-weight: bold; color: #34495e; margin-bottom: 15px;
-    text-align: center;
-  }
-  .hint { font-size: 12px; color: #7f8c8d; text-align: center; margin-top: 18px; line-height: 1.6; }
 </style>
 </head>
 <body>
 <div class="container">
   <h1>🎅 Тайный Санта 🎁</h1>
-  <p class="subtitle">Узнай, кому даришь, и добавь свой вишлист</p>
+  <p class="subtitle">Выбери своё имя — и узнай, кому даришь подарок</p>
 
   <div id="loadingBox" class="loading">Загрузка данных... ⏳</div>
 
   <div id="mainContent" class="hidden">
     <div class="status-line" id="statusLine"></div>
 
-    <!-- ФОРМА ВЫБОРА -->
+    <!-- Форма выбора -->
     <div id="formBox">
       <div class="field">
         <label for="nameSelect">Выбери себя из списка:</label>
@@ -184,66 +127,37 @@
       <button id="revealBtn" disabled>🎁 Узнать, кому я дарю</button>
     </div>
 
-    <!-- РЕЗУЛЬТАТ -->
+    <!-- Результат -->
     <div id="resultBox" class="hidden">
       <div class="result-card">
         <div class="label">Твой получатель:</div>
         <div class="name" id="receiverName"></div>
-        
-        <!-- Вишлист получателя -->
-        <div id="receiverWishBox" class="wish-box hidden">
-          <div class="wish-title">🎁 Его/её пожелания:</div>
-          <ul class="wish-list" id="receiverWishList"></ul>
-        </div>
-        <div id="noWishBox" class="wish-box hidden" style="border-color: #ccc; background: #f9f9f9; text-align:center; color: #888; font-size:13px;">
-          Участник пока не добавил вишлист
-        </div>
-
-        <div class="note" style="font-size: 13px; color: #27ae60; margin-top: 12px; background: #eafaf1; padding: 8px; border-radius: 8px;">
-          ✅ Запомни! Этот выбор больше изменить нельзя.
-        </div>
+        <div class="note">✅ Запомни! Этот выбор больше изменить нельзя.</div>
       </div>
       <button class="reset" id="resetBtn">🔄 Сбросить всё (для организатора)</button>
     </div>
 
-    <!-- ЕСЛИ УЖЕ ВЫБИРАЛ -->
+    <!-- Если имя уже выбрано -->
     <div id="takenBox" class="hidden">
       <div class="warning" id="takenWarning"></div>
-      <button class="secondary" id="viewOwnBtn" style="margin-top: 10px;">👀 Показать моего получателя</button>
       <button class="reset" id="resetBtn2">🔄 Сбросить всё (для организатора)</button>
-    </div>
-
-    <!-- ФОРМА ВИШЛИСТА -->
-    <div id="wishlistFormBox" class="hidden">
-      <div class="divider"></div>
-      <div class="section-title">✨ Мой вишлист</div>
-      <p style="font-size: 12px; color: #7f8c8d; text-align: center; margin-top: -10px; margin-bottom: 15px;">
-        Добавь ссылки на товары. Твой Тайный Санта их увидит.
-      </p>
-      
-      <div id="myWishEditList"></div>
-      
-      <button class="secondary small-btn" id="addWishFieldBtn" style="width: 100%; margin-bottom: 15px;">➕ Добавить ещё ссылку</button>
-      <button id="saveWishBtn">💾 Сохранить вишлист</button>
-      
-      <div id="wishSuccessMsg" class="hidden" style="text-align:center; color:#27ae60; margin-top:10px; font-weight:bold; font-size:14px;">
-        Ссылки сохранены! Твой Санта их увидит.
-      </div>
     </div>
 
     <div class="warning hidden" id="errorBox"></div>
 
     <p class="hint">
-      Если ты уже сделал выбор раньше — при возврате увидишь получателя снова.<br>
-      Свой вишлист можно обновить в любое время.<br>
+      Если ты уже сделал выбор раньше — при возврате на эту страницу<br>
+      увидишь своего получателя снова (нельзя выбрать другого).<br>
       <b>Сброс</b> должен нажимать только организатор!
     </p>
   </div>
 </div>
 
 <script>
+  // ---------- Настройки API ----------
   const API_URL = 'https://6b1830d4130972d84bdd1ca7.mockapi.io/state';
 
+  // ---------- Данные ----------
   const participants = [
     "Юля Русакова",
     "Ремизов Максим",
@@ -255,13 +169,18 @@
     "Николай Бурмистров"
   ];
 
-  const forbidden = [[0, 1], [3, 2], [5, 6]];
+  const forbidden = [
+    [0, 1], [3, 2], [5, 6]
+  ];
 
-  // Теперь wishlists хранит массивы строк: { "0": ["url1", "url2"], "1": ["url"] }
-  let state = { assignment: null, takenBy: {}, revealed: {}, wishlists: {} };
+  // ---------- Состояние ----------
+  let state = { assignment: null, takenBy: {}, revealed: {} };
 
+  // ---------- Логика распределения ----------
   function isForbidden(giver, receiver) {
-    return forbidden.some(([a, b]) => (giver === a && receiver === b) || (giver === b && receiver === a));
+    return forbidden.some(([a, b]) =>
+      (giver === a && receiver === b) || (giver === b && receiver === a)
+    );
   }
 
   function shuffle(arr) {
@@ -280,33 +199,53 @@
       let valid = true;
       for (let giver = 0; giver < perm.length; giver++) {
         const receiver = perm[giver];
-        if (giver === receiver || isForbidden(giver, receiver)) { valid = false; break; }
+        if (giver === receiver) { valid = false; break; }
+        if (isForbidden(giver, receiver)) { valid = false; break; }
       }
       if (valid) return perm;
     }
     return null;
   }
 
+  // ---------- Работа с API ----------
   async function fetchState() {
     try {
       const res = await fetch(API_URL);
+      if (!res.ok) throw new Error('Ошибка сети');
       const data = await res.json();
-      if (!Array.isArray(data) || data.length === 0) return null;
-      return data[0];
-    } catch (e) { return null; }
+      // MockAPI возвращает массив. Если он пустой - создаём первый элемент
+      if (!Array.isArray(data) || data.length === 0) {
+        return null;
+      }
+      return data[0]; // Берём первую запись
+    } catch (e) {
+      console.error('Ошибка загрузки:', e);
+      return null;
+    }
   }
 
   async function saveState(newState) {
     try {
+      // Сначала проверяем, есть ли запись
       const existing = await fetchState();
       const method = existing ? 'PUT' : 'POST';
       const url = existing ? `${API_URL}/${existing.id}` : API_URL;
-      await fetch(url, {
+      
+      const res = await fetch(url, {
         method: method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newState)
+        body: JSON.stringify({
+          assignment: newState.assignment,
+          takenBy: newState.takenBy,
+          revealed: newState.revealed
+        })
       });
-    } catch (e) { alert('Ошибка сохранения. Проверьте интернет.'); }
+      if (!res.ok) throw new Error('Ошибка сохранения');
+      return await res.json();
+    } catch (e) {
+      console.error('Ошибка сохранения:', e);
+      alert('Не удалось сохранить данные. Проверьте интернет.');
+    }
   }
 
   // ---------- UI ----------
@@ -317,23 +256,10 @@
   const revealBtn = document.getElementById('revealBtn');
   const resultBox = document.getElementById('resultBox');
   const receiverNameEl = document.getElementById('receiverName');
-  
-  const receiverWishBox = document.getElementById('receiverWishBox');
-  const receiverWishList = document.getElementById('receiverWishList');
-  const noWishBox = document.getElementById('noWishBox');
-  
   const takenBox = document.getElementById('takenBox');
   const takenWarning = document.getElementById('takenWarning');
   const errorBox = document.getElementById('errorBox');
   const statusLine = document.getElementById('statusLine');
-  
-  const wishlistFormBox = document.getElementById('wishlistFormBox');
-  const myWishEditList = document.getElementById('myWishEditList');
-  const addWishFieldBtn = document.getElementById('addWishFieldBtn');
-  const saveWishBtn = document.getElementById('saveWishBtn');
-  const wishSuccessMsg = document.getElementById('wishSuccessMsg');
-
-  let currentUserIdx = null;
 
   participants.forEach((name, i) => {
     const opt = document.createElement('option');
@@ -342,187 +268,68 @@
     nameSelect.appendChild(opt);
   });
 
-  nameSelect.addEventListener('change', () => { revealBtn.disabled = nameSelect.value === ''; });
+  nameSelect.addEventListener('change', () => {
+    revealBtn.disabled = nameSelect.value === '';
+  });
 
   function updateStatus() {
     const takenCount = Object.keys(state.takenBy || {}).length;
     const total = participants.length;
-    statusLine.textContent = takenCount === 0 ? `Выбрано 0 из ${total}. Ты будешь первым!` : 
-                             (takenCount >= total ? `✅ Все ${total} участников сделали выбор.` : `Уже выбрали: ${takenCount} из ${total}.`);
-  }
-
-  // Отрисовка списка ссылок получателя (для чтения)
-  function renderReceiverWishlist(receiverIdx) {
-    receiverWishList.innerHTML = '';
-    const wishes = state.wishlists && state.wishlists[receiverIdx];
-    
-    if (wishes && Array.isArray(wishes) && wishes.length > 0) {
-      receiverWishBox.classList.remove('hidden');
-      noWishBox.classList.add('hidden');
-      wishes.forEach(url => {
-        const li = document.createElement('li');
-        const a = document.createElement('a');
-        a.href = url;
-        a.target = '_blank';
-        a.textContent = url;
-        li.appendChild(a);
-        receiverWishList.appendChild(li);
-      });
+    if (takenCount === 0) {
+      statusLine.textContent = `Выбрано 0 из ${total}. Ты будешь первым!`;
+    } else if (takenCount >= total) {
+      statusLine.textContent = `✅ Все ${total} участников уже сделали свой выбор.`;
     } else {
-      receiverWishBox.classList.add('hidden');
-      noWishBox.classList.remove('hidden');
+      statusLine.textContent = `Уже выбрали: ${takenCount} из ${total}.`;
     }
   }
 
-  // Отрисовка формы редактирования своего вишлиста
-  function renderMyWishlistEdit(giverIdx) {
-    myWishEditList.innerHTML = '';
-    const myWishes = (state.wishlists && state.wishlists[giverIdx]) || [];
-    
-    // Если нет ссылок, добавляем одно пустое поле
-    const listToRender = myWishes.length > 0 ? myWishes : [''];
-
-    listToRender.forEach((url, index) => {
-      const div = document.createElement('div');
-      div.className = 'edit-wish-item';
-      
-      const input = document.createElement('input');
-      input.type = 'url';
-      input.placeholder = 'https://...';
-      input.value = url;
-      
-      const delBtn = document.createElement('button');
-      delBtn.className = 'delete-btn';
-      delBtn.innerHTML = '✕';
-      delBtn.title = 'Удалить';
-      delBtn.onclick = () => {
-        div.remove();
-      };
-      
-      div.appendChild(input);
-      div.appendChild(delBtn);
-      myWishEditList.appendChild(div);
-    });
-  }
-
   function showResultFor(giverIdx, receiverIdx) {
-    currentUserIdx = giverIdx;
     formBox.classList.add('hidden');
     takenBox.classList.add('hidden');
     errorBox.classList.add('hidden');
     resultBox.classList.remove('hidden');
-    wishlistFormBox.classList.remove('hidden');
-    
     receiverNameEl.textContent = participants[receiverIdx];
-    renderReceiverWishlist(receiverIdx);
-    
-    renderMyWishlistEdit(giverIdx);
-    wishSuccessMsg.classList.add('hidden');
   }
 
   function showTakenState(giverIdx) {
-    currentUserIdx = giverIdx;
     formBox.classList.add('hidden');
     resultBox.classList.add('hidden');
     takenBox.classList.remove('hidden');
-    wishlistFormBox.classList.remove('hidden');
-    
-    takenWarning.textContent = `${participants[giverIdx]}, ты уже сделал свой выбор.`;
-    renderMyWishlistEdit(giverIdx);
-    wishSuccessMsg.classList.add('hidden');
-
-    document.getElementById('viewOwnBtn').onclick = () => showResultFor(giverIdx, state.revealed[giverIdx]);
+    takenWarning.textContent = `${participants[giverIdx]}, ты уже сделал свой выбор. Его нельзя изменить — вернись, чтобы посмотреть получателя.`;
+    let viewBtn = document.getElementById('viewOwnBtn');
+    if (!viewBtn) {
+      viewBtn = document.createElement('button');
+      viewBtn.id = 'viewOwnBtn';
+      viewBtn.textContent = '👀 Показать моего получателя';
+      viewBtn.style.marginTop = '10px';
+      takenBox.insertBefore(viewBtn, takenBox.firstChild);
+    }
+    viewBtn.onclick = () => showResultFor(giverIdx, state.revealed[giverIdx]);
   }
 
   function hideAllBoxes() {
     formBox.classList.remove('hidden');
     resultBox.classList.add('hidden');
     takenBox.classList.add('hidden');
-    wishlistFormBox.classList.add('hidden');
     errorBox.classList.add('hidden');
-    currentUserIdx = null;
+    const viewBtn = document.getElementById('viewOwnBtn');
+    if (viewBtn) viewBtn.remove();
   }
-
-  // Добавить новое поле для ссылки
-  addWishFieldBtn.addEventListener('click', () => {
-    const div = document.createElement('div');
-    div.className = 'edit-wish-item';
-    
-    const input = document.createElement('input');
-    input.type = 'url';
-    input.placeholder = 'https://...';
-    
-    const delBtn = document.createElement('button');
-    delBtn.className = 'delete-btn';
-    delBtn.innerHTML = '✕';
-    delBtn.onclick = () => div.remove();
-    
-    div.appendChild(input);
-    div.appendChild(delBtn);
-    myWishEditList.appendChild(div);
-    
-    input.focus();
-  });
-
-  // Сохранить вишлист
-  saveWishBtn.addEventListener('click', async () => {
-    if (currentUserIdx === null) return;
-    
-    const inputs = myWishEditList.querySelectorAll('input');
-    const urls = [];
-    
-    inputs.forEach(input => {
-      let val = input.value.trim();
-      if (val) {
-        if (!val.startsWith('http://') && !val.startsWith('https://')) val = 'https://' + val;
-        urls.push(val);
-      }
-    });
-
-    saveWishBtn.disabled = true;
-    saveWishBtn.textContent = '⏳ Сохранение...';
-
-    try {
-      const data = await fetchState();
-      if (data) state = { ...state, ...data, wishlists: data.wishlists || {} };
-
-      if (!state.wishlists) state.wishlists = {};
-
-      if (urls.length > 0) {
-        state.wishlists[currentUserIdx] = urls;
-      } else {
-        delete state.wishlists[currentUserIdx];
-      }
-
-      await saveState(state);
-      
-      wishSuccessMsg.classList.remove('hidden');
-      setTimeout(() => wishSuccessMsg.classList.add('hidden'), 3000);
-      
-      // Если открыт экран получателя, обновляем его вишлист
-      if (!resultBox.classList.contains('hidden')) {
-        renderReceiverWishlist(state.revealed[currentUserIdx]);
-      }
-
-    } catch (e) {
-      alert('Не удалось сохранить вишлист.');
-    } finally {
-      saveWishBtn.disabled = false;
-      saveWishBtn.textContent = '💾 Сохранить вишлист';
-    }
-  });
 
   // ---------- Главная логика ----------
   async function init() {
     const data = await fetchState();
+    
     if (data) {
+      // Восстанавливаем состояние из базы
       state = {
         assignment: data.assignment || null,
         takenBy: data.takenBy || {},
-        revealed: data.revealed || {},
-        wishlists: data.wishlists || {}
+        revealed: data.revealed || {}
       };
     }
+    
     loadingBox.classList.add('hidden');
     mainContent.classList.remove('hidden');
     updateStatus();
@@ -532,25 +339,36 @@
     const giverIdx = parseInt(nameSelect.value, 10);
     if (isNaN(giverIdx)) return;
 
+    // Блокируем кнопку на время запроса
     revealBtn.disabled = true;
     revealBtn.textContent = '⏳ Загрузка...';
 
     try {
+      // Свежие данные с сервера перед выбором
       const data = await fetchState();
       if (data) {
-        state = { ...state, ...data, wishlists: data.wishlists || {} };
+        state = {
+          assignment: data.assignment || null,
+          takenBy: data.takenBy || {},
+          revealed: data.revealed || {}
+        };
       }
 
+      // Если уже выбирал?
       if (state.takenBy[giverIdx]) {
-        if (state.revealed[giverIdx] !== undefined) showResultFor(giverIdx, state.revealed[giverIdx]);
-        else showTakenState(giverIdx);
+        if (state.revealed[giverIdx] !== undefined) {
+          showResultFor(giverIdx, state.revealed[giverIdx]);
+        } else {
+          showTakenState(giverIdx);
+        }
         return;
       }
 
+      // Если распределения ещё нет — создаём
       if (!state.assignment) {
         const perm = generateAssignment();
         if (!perm) {
-          errorBox.textContent = 'Ошибка распределения. Попробуй сбросить.';
+          errorBox.textContent = 'Не удалось распределить подарки. Попробуй ещё раз или нажми сброс.';
           errorBox.classList.remove('hidden');
           return;
         }
@@ -558,22 +376,28 @@
       }
 
       const receiverIdx = state.assignment[giverIdx];
-      if (Object.values(state.revealed).includes(receiverIdx)) {
-        errorBox.textContent = 'Ошибка. Нажми «Сбросить всё» и начни заново.';
+
+      // Проверка на дубликат (теоретически невозможно, но на всякий случай)
+      const receiverAlreadyTaken = Object.values(state.revealed).includes(receiverIdx);
+      if (receiverAlreadyTaken) {
+        errorBox.textContent = 'Ошибка распределения. Нажми «Сбросить всё» и попробуй снова.';
         errorBox.classList.remove('hidden');
         return;
       }
 
+      // Фиксируем выбор
       state.takenBy[giverIdx] = true;
       state.revealed[giverIdx] = receiverIdx;
 
+      // Сохраняем на сервер
       await saveState(state);
 
       updateStatus();
       showResultFor(giverIdx, receiverIdx);
 
     } catch (e) {
-      errorBox.textContent = 'Ошибка. Попробуйте ещё раз.';
+      console.error(e);
+      errorBox.textContent = 'Произошла ошибка. Попробуйте ещё раз.';
       errorBox.classList.remove('hidden');
     } finally {
       revealBtn.disabled = false;
@@ -581,23 +405,30 @@
     }
   });
 
+  // Сброс
   async function fullReset() {
-    if (!confirm('Точно сбросить ВСЁ? Все выборы и вишлисты будут удалены.')) return;
+    if (!confirm('Точно сбросить ВСЁ? Все выборы будут удалены, участники начнут заново.')) return;
+    
     try {
       const existing = await fetchState();
-      if (existing) await fetch(`${API_URL}/${existing.id}`, { method: 'DELETE' });
-      
-      state = { assignment: null, takenBy: {}, revealed: {}, wishlists: {} };
+      if (existing) {
+        await fetch(`${API_URL}/${existing.id}`, { method: 'DELETE' });
+      }
+      state = { assignment: null, takenBy: {}, revealed: {} };
       hideAllBoxes();
       nameSelect.value = '';
       revealBtn.disabled = true;
       updateStatus();
-    } catch (e) { alert('Ошибка при сбросе.'); }
+      alert('Всё сброшено! Можно начинать заново.');
+    } catch (e) {
+      alert('Ошибка при сбросе. Проверьте интернет.');
+    }
   }
 
   document.getElementById('resetBtn').addEventListener('click', fullReset);
   document.getElementById('resetBtn2').addEventListener('click', fullReset);
 
+  // Запуск
   init();
 </script>
 </body>
